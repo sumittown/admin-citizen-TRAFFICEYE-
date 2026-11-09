@@ -1,0 +1,64 @@
+# ==============================================================================
+# TrafficEye Root Git Ignore Specification
+# ==============================================================================
+
+# 1. Environment & Sensitive Credentials
+.env
+.env.*
+!.env.example
+*.env
+*.env.*
+!*.env.example
+
+# 2. Dependency Directories
+node_modules/
+**/node_modules/
+
+# 3. Backend Uploads & Local Data
+backend/public/uploads/*
+!backend/public/uploads/.gitkeep
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+
+# 4. Frontend & Build Outputs
+admin-dashboard/dist/
+admin-dashboard/dist-ssr/
+citizen-app/build/
+**/build/
+
+# 5. Flutter / Dart Generated Files & Caches
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+**/doc/api/
+
+# 6. Android Platform Generated Files
+citizen-app/android/.gradle/
+citizen-app/android/local.properties
+**/android/local.properties
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+*.keystore
+*.jks
+key.properties
+
+# 7. IDE, Editor & OS Artifacts
+.idea/
+**/.idea/
+*.iml
+**/*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

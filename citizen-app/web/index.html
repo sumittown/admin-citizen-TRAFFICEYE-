@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="TrafficEye Citizen — Real-time urban traffic and civic incident reporting.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="citizen_app">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>TrafficEye Citizen</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Leaflet Map CSS & JS for real geographic map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    /* Dark theme overrides for Leaflet in Citizen App */
+    .trafficeye-dark-popup .leaflet-popup-content-wrapper {
+      background: #111923 !important;
+      color: #F8FAFC !important;
+      border: 1px solid #1E293B !important;
+      border-radius: 10px !important;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+      padding: 0 !important;
+    }
+    .trafficeye-dark-popup .leaflet-popup-content {
+      margin: 0 !important;
+      line-height: 1.4 !important;
+    }
+    .trafficeye-dark-popup .leaflet-popup-tip {
+      background: #111923 !important;
+      border: 1px solid #1E293B !important;
+    }
+    .trafficeye-dark-popup .leaflet-popup-close-button {
+      color: #94A3B8 !important;
+      top: 6px !important;
+      right: 8px !important;
+    }
+    .leaflet-control-zoom a, .leaflet-control-layers-toggle {
+      background: #1A2332 !important;
+      color: #FFFFFF !important;
+      border-color: #1E293B !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background: #222F42 !important;
+    }
+    .leaflet-control-layers {
+      background: #111923 !important;
+      color: #F8FAFC !important;
+      border: 1px solid #1E293B !important;
+      border-radius: 8px !important;
+      font-size: 11px !important;
+    }
+    .leaflet-control-attribution {
+      background: rgba(16, 24, 32, 0.85) !important;
+      color: #94A3B8 !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a {
+      color: #B9F34A !important;
+    }
+    /* Dark tile layer filter for TrafficEye dark UI */
+    .leaflet-tile-pane .trafficeye-dark-tiles {
+      filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
+    }
+    #trafficeye-citizen-leaflet-map, .leaflet-container {
+      background: #0C131A !important;
+    }
+  </style>
+
+  <script>
+    window.trafficEyeMaps = window.trafficEyeMaps || {};
+
+    window.renderTrafficEyeLeafletMap = function(containerId, optionsJson) {
+      if (typeof L === 'undefined') {
+        setTimeout(function() {
+          window.renderTrafficEyeLeafletMap(containerId, optionsJson);
+        }, 150);
+        return;
+      }
+      var container = document.getElementById(containerId);
+      if (!container) return;
+
+      var options = {};
+      try {
+        options = typeof optionsJson === 'string' ? JSON.parse(optionsJson) : (optionsJson || {});
+      } catch (e) {
+        options = {};
+      }
+
+      if (window.trafficEyeMaps[containerId]) {
+        try {
+          window.trafficEyeMaps[containerId].remove();
+        } catch (e) {}
+        delete window.trafficEyeMaps[containerId];
+      }
+
+      container.style.width = '100%';
+      container.style.height = '100%';
+      container.style.position = 'relative';
+
+      var defaultLat = options.centerLat || 28.6139;
+      var defaultLng = options.centerLng || 77.2090;
+      var zoom = options.zoom || 13;
+
+      var map = L.map(containerId, {
+        center: [defaultLat, defaultLng],
+        zoom: zoom,
+        zoomControl: false,
+        attributionControl: true
+      });
+      window.trafficEyeMaps[containerId] = map;
+
+      L.control.zoom({ position: 'topright' }).addTo(map);
+
+      var osmDark = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        className: 'trafficeye-dark-tiles',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      });
+
+      var osmStandard = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      });
+
+      osmDark.on('tileerror', function() {
+        console.warn('Dark tile load issue detected. Standard OSM layer is available.');
+      });
+
+      osmDark.addTo(map);
+
+      var baseMaps = {
+        "Dark Mode (Streets)": osmDark,
+        "OpenStreetMap Standard": osmStandard
+      };
+      L.control.layers(baseMaps, null, { position: 'topright' }).addTo(map);
+
+      var statusColors = {
+        'pending': '#F59E0B',
+        'under_review': '#3B82F6',
+        'in_progress': '#A855F7',
+        'resolved': '#10B981',
+        'rejected': '#EF4444'
+      };
+
+      var markers = [];
+      var incidents = options.incidents || [];
+      for (var i = 0; i < incidents.length; i++) {
+        var r = incidents[i];
+        var lat = parseFloat(r.latitude);
+        var lng = parseFloat(r.longitude);
+        if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) continue;
+
+        var color = statusColors[r.status] || '#B9F34A';
+        var marker = L.circleMarker([lat, lng], {
+          radius: 9,
+          color: color,
+          fillColor: color,
+          fillOpacity: 0.85,
+          weight: 2
+        });
+
+        var statusDisplay = (r.status || '').replace(/_/g, ' ').toUpperCase();
+        var desc = (r.description || 'No description').replace(/"/g, '&quot;');
+        var popupHtml = '<div style="font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; color: #F8FAFC; background: #111923; padding: 12px; border-radius: 8px; min-width: 220px; font-size: 13px;">' +
+          '<div style="font-weight: 700; color: #B9F34A; margin-bottom: 4px; font-size: 14px;">#' + r.id + ' • ' + (r.category_name || 'Traffic Issue') + '</div>' +
+          '<div style="margin-bottom: 6px;"><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:' + color + '; margin-right:6px;"></span><strong style="color:' + color + '; font-size: 11px;">' + statusDisplay + '</strong></div>' +
+          '<div style="color: #94A3B8; font-size: 12px; margin-bottom: 6px; max-height: 60px; overflow: hidden; text-overflow: ellipsis;">' + desc + '</div>' +
+          '<div style="color: #64748B; font-size: 11px; margin-bottom: 10px;">Coordinates: ' + lat.toFixed(4) + ', ' + lng.toFixed(4) + '</div>' +
+          '<a href="#/report-detail/' + r.id + '" style="display: inline-block; background: #B9F34A; color: #101820; font-weight: 700; font-size: 12px; padding: 6px 14px; border-radius: 6px; text-decoration: none;">View Details &rarr;</a>' +
+          '</div>';
+
+        marker.bindPopup(popupHtml, {
+          className: 'trafficeye-dark-popup'
+        });
+        marker.addTo(map);
+        markers.push(marker);
+      }
+
+      if (markers.length > 1) {
+        var group = L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.15));
+      } else if (markers.length === 1) {
+        map.setView(markers[0].getLatLng(), 14);
+      }
+
+      setTimeout(function() {
+        map.invalidateSize();
+      }, 250);
+    };
+
+    window.locateTrafficEyeUser = function(containerId, callback) {
+      var map = window.trafficEyeMaps[containerId];
+      if (!navigator.geolocation) {
+        if (callback) callback('Geolocation is not supported by your browser.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          if (map) {
+            var lat = pos.coords.latitude;
+            var lng = pos.coords.longitude;
+            map.flyTo([lat, lng], 15, { duration: 1.2 });
+            L.circleMarker([lat, lng], {
+              radius: 9,
+              color: '#B9F34A',
+              fillColor: '#B9F34A',
+              fillOpacity: 0.9,
+              weight: 3
+            }).addTo(map).bindPopup('<div style="font-family:sans-serif; padding:6px; color:#101820; font-weight:700;">📍 Your Current Location</div>').openPopup();
+          }
+          if (callback) callback(null);
+        },
+        function(err) {
+          var msg = 'Unable to detect location.';
+          if (err.code === 1) msg = 'Location permission denied. Please allow location access in your browser.';
+          else if (err.code === 2) msg = 'Location position unavailable.';
+          else if (err.code === 3) msg = 'Location request timed out. Please try again.';
+          if (callback) callback(msg);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    };
+  </script>
+</head>
+<body>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
