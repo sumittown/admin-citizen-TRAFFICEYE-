@@ -115,6 +115,12 @@ class ApiEndpoints {
   static String get myReports => '$baseUrl/reports/me';
   static String get nearbyReports => '$baseUrl/reports/nearby';
 
+  // --- Navigation & Routing Endpoints ---
+  static String get directions => '$baseUrl/routes/directions';
+
+  // --- Road Closures Endpoints ---
+  static String get closures => '$baseUrl/closures';
+
   /// Returns endpoint for a single report by ID.
   static String reportById(int id) => '$baseUrl/reports/$id';
 

@@ -15,6 +15,11 @@ const config = {
   },
   jwtSecret: process.env.JWT_SECRET || 'CHANGE_ME_IN_PRODUCTION',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  routing: {
+    baseUrl: process.env.ROUTING_BASE_URL || 'https://router.project-osrm.org',
+    timeoutMs: parseInt(process.env.ROUTING_TIMEOUT_MS, 10) || 4000,
+    providerName: process.env.ROUTING_PROVIDER_NAME || 'OSRM',
+  },
 };
 
 module.exports = config;

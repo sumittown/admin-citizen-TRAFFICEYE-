@@ -1,0 +1,149 @@
+/* ============================================================
+   Road Closures Map — Leaflet Overrides & HUD Styling
+   ============================================================ */
+
+.closures-map-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+  background: var(--color-bg-primary);
+}
+
+.closures-map-wrapper .leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: hsl(222, 35%, 8%) !important;
+  font-family: var(--font-family);
+}
+
+/* Dark tile layer filter */
+.closures-map-wrapper .leaflet-tile-pane .trafficeye-dark-tiles {
+  filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
+}
+
+/* Floating Drawing HUD Banner */
+.drawing-hud-banner {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: hsla(222, 28%, 12%, 0.95);
+  border: 1px solid #B9F34A;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  pointer-events: none;
+}
+
+.drawing-hud-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #B9F34A;
+  box-shadow: 0 0 10px #B9F34A;
+  animation: pulse-hud 1.5s infinite;
+}
+
+@keyframes pulse-hud {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.7; }
+}
+
+.drawing-hud-count {
+  background: var(--color-bg-tertiary);
+  color: #B9F34A;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Closures Leaflet Popup Styling */
+.closure-map-popup {
+  min-width: 220px;
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+
+.closure-popup-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.closure-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.5px;
+}
+
+.closure-badge-active {
+  background: hsla(0, 70%, 55%, 0.2);
+  color: hsl(0, 70%, 55%);
+  border: 1px solid hsla(0, 70%, 55%, 0.4);
+}
+
+.closure-badge-cleared {
+  background: hsla(215, 14%, 62%, 0.2);
+  color: hsl(215, 14%, 72%);
+  border: 1px solid hsla(215, 14%, 62%, 0.3);
+}
+
+.severity-tag {
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+
+.severity-critical {
+  color: #EF4444;
+}
+
+.severity-major {
+  color: #F59E0B;
+}
+
+.severity-moderate {
+  color: #3B82F6;
+}
+
+.closure-popup-title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 var(--space-1) 0;
+  color: var(--color-text-primary);
+}
+
+.closure-popup-reason {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  margin-bottom: var(--space-2);
+}
+
+.closure-popup-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-2);
+}
+

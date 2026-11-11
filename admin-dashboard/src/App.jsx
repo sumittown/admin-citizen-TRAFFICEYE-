@@ -19,6 +19,7 @@ import DashboardPage from './pages/DashboardPage';
 import ReportsPage from './pages/ReportsPage';
 import ReportDetailPage from './pages/ReportDetailPage';
 import MapPage from './pages/MapPage';
+import ClosuresPage from './pages/ClosuresPage';
 
 export default function App() {
   return (
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/reports/:id" element={<ReportDetailPage />} />
             <Route path="/map" element={<MapPage />} />
+            <Route path="/closures" element={<ClosuresPage />} />
           </Route>
 
           {/* Catch-all redirect */}

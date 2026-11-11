@@ -62,6 +62,15 @@ export default function Layout() {
             <span className="sidebar-link-icon">🗺️</span>
             Map
           </NavLink>
+
+          <NavLink
+            to="/closures"
+            className={({ isActive }) => `sidebar-link ${isActive ? 'sidebar-link-active' : ''}`}
+            id="nav-closures"
+          >
+            <span className="sidebar-link-icon">⛔</span>
+            Road Closures
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">

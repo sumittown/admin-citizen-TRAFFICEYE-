@@ -156,19 +156,29 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'TrafficEye Citizen',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.2,
+            const Flexible(
+              child: Text(
+                'TrafficEye Citizen',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                  letterSpacing: -0.2,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
         actions: [
           if (isDesktop) ...[
+            TextButton.icon(
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.navigation),
+              icon: const Icon(Icons.alt_route_rounded, size: 16),
+              label: const Text('Navigation'),
+            ),
+            const SizedBox(width: 8),
             TextButton.icon(
               onPressed: () =>
                   Navigator.of(context).pushNamed(AppRoutes.myReports),
@@ -191,6 +201,16 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(width: 16),
           ],
+          if (!isDesktop)
+            IconButton(
+              tooltip: 'Smart Navigation',
+              icon: const Icon(
+                Icons.alt_route_rounded,
+                color: AppColors.primary,
+              ),
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.navigation),
+            ),
           IconButton(
             tooltip: 'Refresh Profile (/auth/me)',
             icon: const Icon(
@@ -622,6 +642,27 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 10),
+
+        // Navigation Quick Action Button
+        OutlinedButton.icon(
+          key: const Key('btn-home-navigation'),
+          onPressed: () {
+            Navigator.of(context).pushNamed(AppRoutes.navigation);
+          },
+          icon: const Icon(
+            Icons.alt_route_rounded,
+            size: 18,
+            color: AppColors.primary,
+          ),
+          label: const Text('Smart Navigation & Alternate Routes'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(44),
+            foregroundColor: AppColors.primary,
+            backgroundColor: AppColors.surface,
+            side: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
+          ),
         ),
       ],
     );

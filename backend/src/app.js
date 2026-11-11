@@ -18,6 +18,8 @@ const healthRoutes = require('./routes/healthRoutes');
 const reportsRoutes = require('./routes/reportsRoutes');
 const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const closuresRoutes = require('./routes/closuresRoutes');
+const routesRoutes = require('./routes/routesRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { ensureUploadDir } = require('./middleware/uploadMiddleware');
 
@@ -37,6 +39,8 @@ app.use('/api', healthRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/closures', closuresRoutes);
+app.use('/api/routes', routesRoutes);
 
 // --- Error Handling ---
 app.use(notFoundHandler);
@@ -64,4 +68,9 @@ async function startServer() {
   }
 }
 
-startServer();
+// Only auto-listen if executed directly (not when required by tests)
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = app;

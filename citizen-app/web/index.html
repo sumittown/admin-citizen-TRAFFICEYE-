@@ -232,6 +232,247 @@
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     };
+
+    window.renderTrafficEyeNavigationMap = function(containerId, optionsJson) {
+      if (typeof L === 'undefined') {
+        setTimeout(function() {
+          window.renderTrafficEyeNavigationMap(containerId, optionsJson);
+        }, 150);
+        return;
+      }
+      var container = document.getElementById(containerId);
+      if (!container) return;
+
+      var options = {};
+      try {
+        options = typeof optionsJson === 'string' ? JSON.parse(optionsJson) : (optionsJson || {});
+      } catch (e) {
+        options = {};
+      }
+
+      var map = window.trafficEyeMaps[containerId];
+      if (!map) {
+        var defaultLat = options.originLat || 28.6139;
+        var defaultLng = options.originLng || 77.2090;
+
+        map = L.map(containerId, {
+          center: [defaultLat, defaultLng],
+          zoom: 13,
+          zoomControl: true,
+          attributionControl: true
+        });
+        window.trafficEyeMaps[containerId] = map;
+
+        var osmDark = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          className: 'trafficeye-dark-tiles',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        });
+        osmDark.addTo(map);
+
+        // Click on map to set coordinates
+        map.on('click', function(e) {
+          var evt = new CustomEvent('trafficeye:map-tap', {
+            detail: { lat: e.latlng.lat, lng: e.latlng.lng }
+          });
+          window.dispatchEvent(evt);
+        });
+      }
+
+      // Manage dedicated layers for clean updates
+      if (!map._closureLayer) {
+        map._closureLayer = L.layerGroup().addTo(map);
+      }
+      if (!map._routeLayer) {
+        map._routeLayer = L.layerGroup().addTo(map);
+      }
+      if (!map._markerLayer) {
+        map._markerLayer = L.layerGroup().addTo(map);
+      }
+
+      // Always clear previous route and marker layers on each update
+      map._routeLayer.clearLayers();
+      map._markerLayer.clearLayers();
+      map._closureLayer.clearLayers();
+
+      var severityStyles = {
+        'critical': { stroke: '#EF4444', fill: 'rgba(239, 68, 68, 0.40)', weight: 4 },
+        'major':    { stroke: '#F97316', fill: 'rgba(249, 115, 22, 0.35)', weight: 3.5 },
+        'moderate': { stroke: '#EAB308', fill: 'rgba(234, 179, 8, 0.30)', weight: 3 }
+      };
+
+      // 1. Render Active Road Closures (LineString, MultiLineString, Polygon, MultiPolygon)
+      var closures = options.closures || [];
+      for (var cIdx = 0; cIdx < closures.length; cIdx++) {
+        var closure = closures[cIdx];
+        if (!closure || !closure.geometry) continue;
+
+        var geom = closure.geometry;
+        var style = severityStyles[closure.severity] || severityStyles['major'];
+        var sevUpper = (closure.severity || 'MAJOR').toUpperCase();
+        var bufferInfo = closure.bufferMeters ? (' • ' + closure.bufferMeters + 'm buffer') : '';
+
+        var popupHtml = '<div style="font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; color: #F8FAFC; background: #111923; padding: 10px; border-radius: 8px; min-width: 220px; font-size: 12px;">' +
+          '<div style="font-weight: 700; color: #EF4444; font-size: 13px; margin-bottom: 4px;">⛔ ' + (closure.roadName || 'Closed Road') + '</div>' +
+          '<div style="margin-bottom: 6px;"><span style="display:inline-block; font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; background:' + style.stroke + '; color:#FFFFFF;">' + sevUpper + ' CLOSURE' + bufferInfo + '</span></div>' +
+          '<div style="color: #94A3B8; font-size: 11.5px; line-height: 1.35;">' + (closure.reason || 'Road impassable or hazardous') + '</div>' +
+          '</div>';
+
+        try {
+          if (geom.type === 'LineString' && Array.isArray(geom.coordinates)) {
+            var linePts = geom.coordinates.map(function(pt) { return [pt[1], pt[0]]; });
+            var lineVec = L.polyline(linePts, {
+              color: style.stroke,
+              weight: style.weight,
+              opacity: 0.9,
+              dashArray: '8, 6'
+            });
+            lineVec.bindPopup(popupHtml, { className: 'trafficeye-dark-popup' });
+            lineVec.addTo(map._closureLayer);
+          } else if (geom.type === 'MultiLineString' && Array.isArray(geom.coordinates)) {
+            var mLinePts = geom.coordinates.map(function(line) {
+              return line.map(function(pt) { return [pt[1], pt[0]]; });
+            });
+            var mLineVec = L.polyline(mLinePts, {
+              color: style.stroke,
+              weight: style.weight,
+              opacity: 0.9,
+              dashArray: '8, 6'
+            });
+            mLineVec.bindPopup(popupHtml, { className: 'trafficeye-dark-popup' });
+            mLineVec.addTo(map._closureLayer);
+          } else if (geom.type === 'Polygon' && Array.isArray(geom.coordinates)) {
+            var polyRings = geom.coordinates.map(function(ring) {
+              return ring.map(function(pt) { return [pt[1], pt[0]]; });
+            });
+            var polyVec = L.polygon(polyRings, {
+              color: style.stroke,
+              fillColor: style.stroke,
+              fillOpacity: 0.35,
+              weight: style.weight
+            });
+            polyVec.bindPopup(popupHtml, { className: 'trafficeye-dark-popup' });
+            polyVec.addTo(map._closureLayer);
+          } else if (geom.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+            var mPoly = geom.coordinates.map(function(poly) {
+              return poly.map(function(ring) {
+                return ring.map(function(pt) { return [pt[1], pt[0]]; });
+              });
+            });
+            var mPolyVec = L.polygon(mPoly, {
+              color: style.stroke,
+              fillColor: style.stroke,
+              fillOpacity: 0.35,
+              weight: style.weight
+            });
+            mPolyVec.bindPopup(popupHtml, { className: 'trafficeye-dark-popup' });
+            mPolyVec.addTo(map._closureLayer);
+          }
+        } catch (geomErr) {
+          console.warn('[NavMap] Failed to render closure geometry:', geomErr);
+        }
+      }
+
+      var boundsCandidates = [];
+
+      // 2. Render Actual Route Polyline (Direct vs Alternative Detour)
+      var routePolyline = null;
+      if (options.routeCoordinates && Array.isArray(options.routeCoordinates) && options.routeCoordinates.length >= 2) {
+        var routeLatLngs = [];
+        for (var rIdx = 0; rIdx < options.routeCoordinates.length; rIdx++) {
+          var pt = options.routeCoordinates[rIdx];
+          if (Array.isArray(pt) && pt.length >= 2) {
+            var lng = parseFloat(pt[0]);
+            var lat = parseFloat(pt[1]);
+            if (!isNaN(lat) && !isNaN(lng)) {
+              routeLatLngs.push([lat, lng]);
+            }
+          }
+        }
+
+        if (routeLatLngs.length >= 2) {
+          var isAlt = options.isAlternative === true;
+
+          // Outer casing for contrast against dark street tiles
+          var casingColor = isAlt ? '#7C2D12' : '#0B1522';
+          L.polyline(routeLatLngs, {
+            color: casingColor,
+            weight: 8,
+            opacity: 0.85,
+            lineCap: 'round',
+            lineJoin: 'round'
+          }).addTo(map._routeLayer);
+
+          // Inner vibrant driving route
+          var routeColor = isAlt ? '#FB923C' : '#38BDF8';
+          routePolyline = L.polyline(routeLatLngs, {
+            color: routeColor,
+            weight: 5,
+            opacity: 0.95,
+            lineCap: 'round',
+            lineJoin: 'round'
+          });
+
+          var routePopupText = isAlt ?
+            '<strong style="color:#FB923C;">⚠️ Incident Detour Path</strong><br>Circumventing active municipal road closures.' :
+            '<strong style="color:#38BDF8;">✓ Direct Driving Route</strong><br>Corridor verified clean of active closures.';
+
+          routePolyline.bindPopup('<div style="font-family:sans-serif; color:#F8FAFC; background:#111923; padding:8px; border-radius:6px; font-size:12px;">' + routePopupText + '</div>', { className: 'trafficeye-dark-popup' });
+          routePolyline.addTo(map._routeLayer);
+
+          boundsCandidates = boundsCandidates.concat(routeLatLngs);
+        }
+      }
+
+      // 3. Render Origin & Destination Markers (Placed on Top)
+      if (options.originLat && options.originLng) {
+        var oLat = parseFloat(options.originLat);
+        var oLng = parseFloat(options.originLng);
+        if (!isNaN(oLat) && !isNaN(oLng)) {
+          var originMarker = L.circleMarker([oLat, oLng], {
+            radius: 10,
+            color: '#B9F34A',
+            fillColor: '#B9F34A',
+            fillOpacity: 0.95,
+            weight: 3
+          });
+          originMarker.bindPopup('<div style="font-family:sans-serif; color:#F8FAFC; background:#111923; padding:8px; border-radius:6px; font-size:12px;"><strong>📍 Journey Origin</strong><br>' + oLat.toFixed(4) + ', ' + oLng.toFixed(4) + '</div>', { className: 'trafficeye-dark-popup' });
+          originMarker.addTo(map._markerLayer);
+          boundsCandidates.push([oLat, oLng]);
+        }
+      }
+
+      if (options.destLat && options.destLng) {
+        var dLat = parseFloat(options.destLat);
+        var dLng = parseFloat(options.destLng);
+        if (!isNaN(dLat) && !isNaN(dLng)) {
+          var destMarker = L.circleMarker([dLat, dLng], {
+            radius: 10,
+            color: '#EF4444',
+            fillColor: '#EF4444',
+            fillOpacity: 0.95,
+            weight: 3
+          });
+          destMarker.bindPopup('<div style="font-family:sans-serif; color:#F8FAFC; background:#111923; padding:8px; border-radius:6px; font-size:12px;"><strong>🏁 Journey Destination</strong><br>' + dLat.toFixed(4) + ', ' + dLng.toFixed(4) + '</div>', { className: 'trafficeye-dark-popup' });
+          destMarker.addTo(map._markerLayer);
+          boundsCandidates.push([dLat, dLng]);
+        }
+      }
+
+      // 4. Viewport Fitting: Automatically frame route or pins
+      if (routePolyline) {
+        map.fitBounds(routePolyline.getBounds(), { padding: [45, 45], maxZoom: 16 });
+      } else if (boundsCandidates.length >= 2) {
+        var bounds = L.latLngBounds(boundsCandidates);
+        map.fitBounds(bounds, { padding: [45, 45], maxZoom: 15 });
+      } else if (boundsCandidates.length === 1) {
+        map.setView(boundsCandidates[0], 14);
+      }
+
+      setTimeout(function() {
+        map.invalidateSize();
+      }, 200);
+    };
   </script>
 </head>
 <body>

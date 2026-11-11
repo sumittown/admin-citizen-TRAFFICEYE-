@@ -6,6 +6,7 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/placeholder_screen.dart';
+import '../screens/navigation/navigation_screen.dart';
 import '../screens/reports/create_report_screen.dart';
 import '../screens/reports/my_reports_screen.dart';
 import '../screens/reports/report_detail_screen.dart';
@@ -22,6 +23,7 @@ class AppRoutes {
   static const String placeholder = '/placeholder';
   static const String myReports = '/my-reports';
   static const String createReport = '/create-report';
+  static const String navigation = '/navigation';
   static const String reportDetail = '/report-detail/:id';
   static const String reportDetails = '/report-details';
 
@@ -54,6 +56,7 @@ class AppRoutes {
     placeholder: (context) => const PlaceholderScreen(),
     createReport: (context) => const CreateReportScreen(),
     myReports: (context) => const MyReportsScreen(),
+    navigation: (context) => const NavigationScreen(),
   };
 
   /// Dynamic route generator for handling parameterized and fallback routes.
@@ -126,6 +129,11 @@ class AppRoutes {
       case createReport:
         return MaterialPageRoute(
           builder: (_) => const CreateReportScreen(),
+          settings: settings,
+        );
+      case navigation:
+        return MaterialPageRoute(
+          builder: (_) => const NavigationScreen(),
           settings: settings,
         );
       case placeholder:
